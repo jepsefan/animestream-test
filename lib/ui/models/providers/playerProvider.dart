@@ -29,7 +29,9 @@ class PlayerProvider extends ChangeNotifier {
     _usingExternalAudioManifest = url != stream.url;
     await _controller.initiateVideo(url,
         headers: stream.customHeaders,
-        shareWebViewCookies: stream.server.contains('[Ext]'));
+        shareWebViewCookies: stream.server.contains('[Ext]'),
+        hlsHint: stream.server.contains('[Ext]') &&
+            RegExp(r'\bHLS\b', caseSensitive: false).hasMatch(stream.quality));
   }
 
   final bool _isOffline;

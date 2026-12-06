@@ -37,11 +37,11 @@ class BetterPlayerWrapper implements VideoController {
   );
 
   @override
-  Future<void> initiateVideo(String url, {Map<String, String>? headers, bool offline = false, bool shareWebViewCookies = false}) async {
+  Future<void> initiateVideo(String url, {Map<String, String>? headers, bool offline = false, bool shareWebViewCookies = false, bool hlsHint = false}) async {
     final ds = offline
         ? BetterPlayerDataSource.file(url)
         : await dataSourceConfig(url, headers: headers,
-            shareWebViewCookies: shareWebViewCookies);
+            shareWebViewCookies: shareWebViewCookies, hlsHint: hlsHint);
     await controller.setupDataSource(ds);
   }
 

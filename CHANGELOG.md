@@ -1,3 +1,9 @@
+## v1.4.9-beta34.93+146 — SIMKL V2 and extension HLS
+
+- Port SIMKL V2 secure refresh-token and expiry storage, automatic refresh and authenticated request handling from the experimental +144 branch onto +145.
+- Forward explicit extension HLS format hints to the existing HLS buffering profile, including opaque playlist URLs. Preserve direct-file and DASH detection.
+- Add safe format/header-presence diagnostics and regression tests; Cloudflare verification unchanged. Build and device validation pending.
+
 ## v1.4.9-beta34.93+145 — Selected features from upstream beta5
 
 Built from the fork's SIMKL Rewatch branch at beta34.91+143. It carries forward the fork's SIMKL Rewatch controls, episode-zero tracking, extension verification, Android TV playback, subtitle settings and metadata fallback.
@@ -10,7 +16,7 @@ Built from the fork's SIMKL Rewatch branch at beta34.91+143. It carries forward 
 
 # AnimeStream — Changelog
 
-Complete development history. Published GitHub Releases use the concise [RELEASE_NOTES.md](RELEASE_NOTES.md) for the latest three beta versions. Older entries remain here for reference.
+Complete development history. Published GitHub Releases use the concise [RELEASE_NOTES.md](RELEASE_NOTES.md) for the current build only. Older entries remain here for reference.
 
 ## v1.4.9-beta34.91 — SIMKL Rewatch groundwork and glow preview
 - Build +143: Show a green `Rewatch On` indicator immediately above `Update Progress` only for a series with an active SIMKL Rewatch session. Keep primary tracker progress unchanged. User confirmed +142 exact-episode and skipped-episode tests passed. Build validation pending.

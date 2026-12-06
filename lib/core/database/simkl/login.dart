@@ -10,7 +10,6 @@ import 'package:animestream/core/database/database.dart';
 import 'package:animestream/core/database/simkl/mutations.dart';
 import 'package:animestream/core/database/simkl/types.dart';
 // import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:animestream/core/network/network.dart';
 
@@ -58,10 +57,11 @@ class SimklLogin extends DatabaseLogin {
 
   @override
   Future<void> removeToken() async {
-    final storage = FlutterSecureStorage();
     cachedSubscriptionTier = null;
     cachedSubscriptionAt = null;
-    await storage.delete(key: SecureStorageKey.simklToken.value);
+    await storeSecureVal(SecureStorageKey.simklToken, null);
+    await storeSecureVal(SecureStorageKey.simklRefreshToken, null);
+    await storeSecureVal(SecureStorageKey.simklTokenExpiry, null);
   }
 
   static Future<PCKECodeResult> getPkceCode() async {
@@ -229,7 +229,7 @@ class SimklLogin extends DatabaseLogin {
         }
 
         await _validateAccessToken(token);
-        await storeSecureVal(SecureStorageKey.simklToken, token);
+        await _saveV2Tokens(data);
         print(
           "[SIMKL-LOGIN]: Device login success with media:write, access token validated and saved!",
         );
@@ -424,9 +424,60 @@ class SimklLogin extends DatabaseLogin {
     return true;
   }
 
+  static Future<void>? _refreshInFlight;
+
+  static Future<void> _saveV2Tokens(Map<String, dynamic> data) async {
+    final token = data['access_token']?.toString();
+    final refresh = data['refresh_token']?.toString();
+    final seconds = int.tryParse(data['expires_in'].toString()) ?? 604800;
+    if (token == null || token.isEmpty) {
+      throw StateError('SIMKL token response missing access token');
+    }
+    if (refresh != null && refresh.isNotEmpty) {
+      await storeSecureVal(SecureStorageKey.simklRefreshToken, refresh);
+    }
+    await storeSecureVal(SecureStorageKey.simklToken, token);
+    await storeSecureVal(SecureStorageKey.simklTokenExpiry,
+        DateTime.now().toUtc().add(Duration(seconds: seconds)).toIso8601String());
+  }
+
+  static Future<String?> validAccessToken() async {
+    final expiry = DateTime.tryParse(
+        await getSecureVal(SecureStorageKey.simklTokenExpiry) ?? '');
+    if (expiry != null &&
+        expiry.isBefore(DateTime.now().toUtc().add(const Duration(hours: 24)))) {
+      await SimklLogin().refreshToken();
+    }
+    return getSecureVal(SecureStorageKey.simklToken);
+  }
+
   @override
-  Future<void>? refreshToken() {
-    return null; //permanent access token, no need to refresh
+  Future<void> refreshToken() async {
+    final pending = _refreshInFlight;
+    if (pending != null) return pending;
+    final task = _refreshV2();
+    _refreshInFlight = task;
+    try {
+      await task;
+    } finally {
+      _refreshInFlight = null;
+    }
+  }
+
+  static Future<void> _refreshV2() async {
+    final refresh = await getSecureVal(SecureStorageKey.simklRefreshToken);
+    if (refresh == null || refresh.isEmpty) return;
+    final res = await post(Uri.parse('https://api.simkl.com/oauth2/token'),
+      headers: {'Accept': 'application/json',
+        'Content-Type': 'application/x-www-form-urlencoded'},
+      body: {'grant_type': 'refresh_token', 'refresh_token': refresh,
+        'client_id': AnimeStreamEnvironment.simklClientId});
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      Logs.app.log('[SIMKL AUTH] Refresh failed: HTTP ${res.statusCode}');
+      throw SimklException('SIMKL token refresh failed', res.statusCode);
+    }
+    await _saveV2Tokens(jsonDecode(res.body) as Map<String, dynamic>);
+    Logs.app.log('[SIMKL AUTH] Access token refreshed');
   }
 }
 

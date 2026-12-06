@@ -28,6 +28,8 @@ enum SubtitleFormat {
 enum SecureStorageKey {
   //tokens
   simklToken("simkl_token"),
+  simklRefreshToken("simkl_refresh_token"),
+  simklTokenExpiry("simkl_token_expiry"),
   anilistToken("anilist_token"),
   malToken("mal_token"),
   discordToken("discord_token"),

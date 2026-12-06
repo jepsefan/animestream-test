@@ -27,6 +27,13 @@ void main() {
           BetterPlayerVideoFormat.dash);
     });
 
+    test('uses explicit extension HLS hint for opaque URLs', () {
+      expect(inferVideoFormatFromUrl('https://cdn.example/opaque', hlsHint: true),
+          BetterPlayerVideoFormat.hls);
+      expect(inferVideoFormatFromUrl('https://cdn.example/video.mp4', hlsHint: true),
+          BetterPlayerVideoFormat.other);
+    });
+
     test('does not classify direct video files as HLS', () {
       expect(inferVideoFormatFromUrl('https://cdn.example/video.mp4'),
           BetterPlayerVideoFormat.other);

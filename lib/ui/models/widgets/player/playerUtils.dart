@@ -1,15 +1,20 @@
 import 'dart:math';
+import 'package:animestream/core/app/logging.dart';
 
 import 'package:animestream/core/commons/utils.dart';
 import 'package:better_player/better_player.dart';
 import 'package:flutter/material.dart';
 
-Future<BetterPlayerDataSource> dataSourceConfig(String url, {Map<String, String>? headers = null, bool shareWebViewCookies = false}) async {
+Future<BetterPlayerDataSource> dataSourceConfig(String url, {Map<String, String>? headers = null, bool shareWebViewCookies = false, bool hlsHint = false}) async {
   // Determine the stream format once, before configuring the Android player.
   // Apply the original HLS buffer profile to both built-in and [Ext] sources.
-  final format = await _getFormat(url, headers);
+  final format = inferVideoFormatFromUrl(url, hlsHint: hlsHint) ?? await _getFormat(url, headers);
   final isHls = format == BetterPlayerVideoFormat.hls;
 
+  if (shareWebViewCookies) {
+    final names = (headers?.keys ?? const <String>[]).map((e) => e.toLowerCase()).toSet();
+    Logs.player.log('[EXT HLS] format=$format hint=$hlsHint cookie=${names.contains("cookie")} referer=${names.contains("referer")} userAgent=${names.contains("user-agent")} webViewCookies=$shareWebViewCookies');
+  }
   return BetterPlayerDataSource(
     BetterPlayerDataSourceType.network,
     url,
@@ -39,7 +44,7 @@ Future<BetterPlayerDataSource> dataSourceConfig(String url, {Map<String, String>
 /// Some extension HLS URLs are opaque and have no .m3u8 suffix. In
 /// particular, the original hanime.tv source returns /hls/{id}/{token}.
 /// Do not apply this route shape to arbitrary websites.
-BetterPlayerVideoFormat? inferVideoFormatFromUrl(String url) {
+BetterPlayerVideoFormat? inferVideoFormatFromUrl(String url, {bool hlsHint = false}) {
   final uri = Uri.tryParse(url);
   if (uri == null) return null;
   final path = uri.path.toLowerCase();
@@ -53,6 +58,8 @@ BetterPlayerVideoFormat? inferVideoFormatFromUrl(String url) {
       .any(path.endsWith)) {
     return BetterPlayerVideoFormat.other;
   }
+
+  if (hlsHint) return BetterPlayerVideoFormat.hls;
 
   // The original extension advertises these as HLS playlists despite
   // their extensionless, signed URLs. Resolving via a HEAD request may

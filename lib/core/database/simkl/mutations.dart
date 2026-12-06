@@ -182,7 +182,7 @@ class SimklMutation extends DatabaseMutation {
   }
 
   static Future<Map<String, String>> getHeader() async {
-    final token = await getSecureVal(SecureStorageKey.simklToken);
+    final token = await SimklLogin.validAccessToken();
     if (token == null) {
       throw Exception("SIMKL_SYNC: TOKEN NOT FOUND");
     }

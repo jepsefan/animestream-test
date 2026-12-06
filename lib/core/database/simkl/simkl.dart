@@ -1,3 +1,4 @@
+import 'package:animestream/core/database/simkl/login.dart';
 import 'dart:io';
 import 'dart:convert';
 
@@ -102,7 +103,7 @@ class Simkl extends Database {
   /// Read-only Rewatch discovery. Call only after account eligibility is verified.
   /// This never starts a rewatch or modifies watch history.
   Future<List<SimklRewatchSession>> getRewatchSessions() async {
-    final token = await getSecureVal(SecureStorageKey.simklToken);
+    final token = await SimklLogin.validAccessToken();
     if (token == null || token.isEmpty) return const [];
 
     final uri = Uri.https('api.simkl.com', '/sync/all-items/anime/all', {
@@ -239,7 +240,7 @@ class Simkl extends Database {
       return false;
     }
     if (session.watchedEpisodes.contains(episodeNumber)) return true;
-    final token = await getSecureVal(SecureStorageKey.simklToken);
+    final token = await SimklLogin.validAccessToken();
     if (token == null || token.isEmpty) return false;
     final headers = await _authenticatedHeaders();
     headers['Content-Type'] = 'application/json';
@@ -300,7 +301,7 @@ class Simkl extends Database {
   }
 
   Future<Map<String, String>> _authenticatedHeaders() async {
-    final token = await getSecureVal(SecureStorageKey.simklToken);
+    final token = await SimklLogin.validAccessToken();
 
     final headers = <String, String>{
       'Accept': 'application/json',
